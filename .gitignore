@@ -1,0 +1,21 @@
+# Local deployment / tunnel artifacts
+_tools/
+_wuwei_deploy/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# Future build artifacts
+node_modules/
+dist/
+
+# Secrets / local environment
+.env
+.env.*
+*.pem
+*.key

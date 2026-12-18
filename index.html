@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#061018">
+  <meta name="description" content="武威市无人机河道自动巡检系统演示：真实卫星地图、OpenStreetMap 河道中心线、实时天气与无人机巡检仿真。">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <title>武威市无人机河道自动巡检系统</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <defs>
+              <linearGradient id="brandGrad" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#52f5e2"/>
+                <stop offset="1" stop-color="#379cff"/>
+              </linearGradient>
+            </defs>
+            <path d="M24 3.5 41.5 13v20L24 44.5 6.5 33V13L24 3.5Z" stroke="url(#brandGrad)" stroke-width="1.5" opacity="0.95"/>
+            <path d="M12.5 29.5c4.7-5.7 8.6-5.7 13.1-.8 3.4 3.7 6.7 4 10.5.2" stroke="#52f5e2" stroke-width="2" stroke-linecap="round"/>
+            <path d="M17 20.5 24 16l7 4.5M17 20.5v5M31 20.5v5M24 16v5" stroke="#bfefff" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+            <circle cx="24" cy="25" r="2.1" fill="#eaffff"/>
+            <path d="M19.5 34.5h9" stroke="#379cff" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-kicker">WUWEI · RIVER PATROL UAV COMMAND</div>
+          <h1>武威市无人机河道自动巡检系统</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill" id="runPill" title="自动巡检任务状态">
+          <span class="status-dot"></span>
+          <span id="runText">自动巡检运行中</span>
+        </div>
+        <div class="weather-pill" id="weatherPill">
+          <span class="weather-icon" id="weatherIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4.2"/>
+              <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/>
+            </svg>
+          </span>
+          <span id="weatherText">天气加载中…</span>
+        </div>
+        <div class="clock" aria-label="当前时间">
+          <span class="clock-date" id="clockDate">--</span>
+          <strong id="clockTime">--:--:--</strong>
+        </div>
+        <button class="ghost-btn" id="btnParams" type="button">参数调节</button>
+        <button class="ghost-btn" id="btnInfo" type="button">数据说明</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel panel-left">
+        <div class="panel-heading">
+          <div>
+            <div class="eyebrow">MISSION CONTROL</div>
+            <h2>任务总览</h2>
+          </div>
+          <span class="live-tag"><i></i> LIVE</span>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card stat-card--green">
+            <span class="stat-label">在线无人机</span>
+            <div class="stat-value"><strong id="statDrones">5</strong><small>/ 5</small></div>
+            <span class="stat-note">自动巡检编队</span>
+          </div>
+          <div class="stat-card stat-card--cyan">
+            <span class="stat-label">巡航里程</span>
+            <div class="stat-value"><strong id="statDistance">86.4</strong><small>km</small></div>
+            <span class="stat-note">今日累计 · 仿真</span>
+          </div>
+          <div class="stat-card stat-card--amber">
+            <span class="stat-label">识别事件</span>
+            <div class="stat-value"><strong id="statEvents">6</strong><small>条</small></div>
+            <span class="stat-note">AI 辅助识别</span>
+          </div>
+          <div class="stat-card stat-card--red">
+            <span class="stat-label">待核实</span>
+            <div class="stat-value"><strong id="statPending">3</strong><small>条</small></div>
+            <span class="stat-note">需人工复核</span>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h3>巡检河段</h3>
+          <span id="routeSummary">5 条执行中</span>
+        </div>
+        <div class="route-list" id="routeList"></div>
+
+        <button class="primary-btn" id="btnExport" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/>
+          </svg>
+          导出巡检简报
+        </button>
+      </aside>
+
+      <div class="map-column">
+        <section class="command-bar" id="commandBar" aria-label="巡检指挥">
+          <div class="command-copy">
+            <div class="eyebrow">PATROL COMMAND</div>
+            <div class="command-status"><span class="command-dot"></span><span id="cmdStatus">自动巡检运行中</span></div>
+            <div class="command-hint">急停仅停止当前演示仿真，不代表真实飞控急停</div>
+          </div>
+          <div class="command-actions">
+            <button class="command-btn command-btn--start" id="btnStart" type="button" title="开启 / 暂停自动巡检">
+              <svg class="icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.7 13 8l-9 5.3V2.7Z"/></svg>
+              <svg class="icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.4" height="11" rx="1"/><rect x="9.6" y="2.5" width="3.4" height="11" rx="1"/></svg>
+              <span class="command-start-copy"><strong id="btnToggleLabel">暂停巡检</strong><small id="btnStartText">运行中</small></span>
+            </button>
+            <button class="command-btn command-btn--return" id="btnReturn" type="button" title="全部无人机返航">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.2 2.8 6.9l3.7 3.7M2.8 6.9h6.1a3.9 3.9 0 0 1 0 7.8H5.2"/></svg>
+              <span class="command-return-copy"><strong>全部返航</strong><small>RTH</small></span>
+            </button>
+            <button class="command-btn command-btn--estop" id="btnEStop" type="button" title="立即停止全部无人机仿真运动">
+              <span class="command-estop-icon" aria-hidden="true">!</span>
+              <span id="btnEStopText">急停</span>
+            </button>
+          </div>
+        </section>
+
+      <section class="map-stage" id="mapStage">
+        <div id="map" aria-label="武威市真实卫星地图与无人机巡检态势"></div>
+
+        <div class="map-overlay map-title-card">
+          <div class="map-kicker"><span class="live-dot"></span> LIVE SATELLITE VIEW</div>
+          <h2>石羊河流域 · 武威段</h2>
+          <p>真实卫星底图 · 河道中心线来自 OpenStreetMap</p>
+        </div>
+
+        <div class="map-overlay layer-toggle" id="layerToggle" role="group" aria-label="底图切换">
+          <button type="button" data-layer="satellite" class="active">卫星</button>
+          <button type="button" data-layer="street">街道</button>
+        </div>
+
+        <div class="map-overlay map-legend">
+          <span><i class="legend-line"></i>巡检河段</span>
+          <span><i class="legend-drone"></i>无人机</span>
+          <span><i class="legend-event"></i>AI 事件</span>
+          <span><i class="legend-boundary"></i>区县界</span>
+          <span class="legend-attribution">底图 © Esri · 河道 © OSM</span>
+        </div>
+
+        <div class="map-overlay map-controls">
+          <button class="map-btn" id="btnOverview" type="button" title="回到全览">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 6V2.6h3.4M13.8 6V2.6h-3.4M2.2 10v3.4h3.4M13.8 10v3.4h-3.4"/></svg>
+            <span>全览</span>
+          </button>
+        </div>
+
+        <div class="map-zoom" aria-label="地图缩放">
+          <button id="btnZoomIn" type="button" aria-label="放大">+</button>
+          <button id="btnZoomOut" type="button" aria-label="缩小">−</button>
+        </div>
+
+        <div class="ai-toast" id="aiToast"></div>
+        <div class="map-loading" id="mapLoading"><div class="loading-ring"></div><span>正在加载武威卫星底图…</span></div>
+      </section>
+      </div>
+
+      <aside class="panel panel-right">
+        <div class="panel-heading">
+          <div>
+            <div class="eyebrow">TELEMETRY</div>
+            <h2>无人机遥测</h2>
+          </div>
+          <span class="signal-tag">5G LINK</span>
+        </div>
+
+        <div class="drone-tabs" id="droneTabs" role="tablist" aria-label="选择无人机"></div>
+        <div class="telemetry-card" id="telemetry"></div>
+
+        <div class="section-head">
+          <h3>AI 识别事件</h3>
+          <div class="section-actions">
+            <span id="eventSummary">6 条</span>
+            <button class="mini-action" id="btnShuffleEvents" type="button" title="随机生成新一批问题，每次都不一样">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.2h2.2c2.3 0 3.1 5.6 5.4 5.6h3.2M5.2 10.8h-2.7M11.4 3.2l2 2-2 2M11.4 8.8l2 2-2 2"/></svg>
+              换一批
+            </button>
+          </div>
+        </div>
+        <div class="event-feed" id="eventFeed"></div>
+      </aside>
+    </main>
+
+    <footer class="bottombar">
+      <span class="log-label"><i></i> LIVE LOG</span>
+      <span class="log-text" id="logText">系统初始化完成</span>
+      <span class="disclaimer">演示系统 · 地图真实 · 无人机遥测与 AI 识别为仿真数据</span>
+    </footer>
+  </div>
+
+  <div class="photo-viewer" id="photoViewer" aria-hidden="true">
+    <div class="photo-viewer__backdrop" id="photoBackdrop"></div>
+    <div class="photo-viewer__panel" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+      <div class="photo-viewer__head">
+        <div>
+          <div class="eyebrow">AI EVIDENCE · UAV PHOTO</div>
+          <h2 id="photoTitle">--</h2>
+          <p id="photoSubtitle">--</p>
+        </div>
+        <button class="icon-btn" id="photoClose" type="button" aria-label="关闭照片">×</button>
+      </div>
+      <div class="photo-viewer__stage">
+        <button class="photo-nav photo-nav--prev" id="photoPrev" type="button" aria-label="上一张">‹</button>
+        <figure class="photo-frame">
+          <img id="photoMain" src="" alt="">
+          <figcaption class="photo-caption">
+            <span class="photo-caption__label" id="photoMainLabel">图片1</span>
+            <span class="photo-caption__note" id="photoMainNote">AI 识别线索 · 需人工复核</span>
+          </figcaption>
+        </figure>
+        <button class="photo-nav photo-nav--next" id="photoNext" type="button" aria-label="下一张">›</button>
+      </div>
+      <div class="photo-viewer__body">
+        <div class="photo-thumbs" id="photoThumbs"></div>
+        <div class="photo-meta" id="photoMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer drawer--params" id="paramDrawer" aria-hidden="true" aria-label="无人机参数控制">
+    <div class="drawer-head">
+      <div>
+        <div class="eyebrow">UAV PARAMETERS</div>
+        <h2>无人机参数控制</h2>
+      </div>
+      <button class="icon-btn" id="paramClose" type="button" aria-label="关闭参数控制">×</button>
+    </div>
+    <div class="drawer-body param-body">
+      <p class="param-hint">参数实时作用于当前演示仿真，不连接真实飞控。带“全局”的参数会同时影响所有无人机。</p>
+
+      <div class="param-target">
+        <span class="param-label">当前对象</span>
+        <strong id="paramTargetName">--</strong>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">飞行参数 <span>作用于当前选中无人机</span></div>
+        <div class="param-field">
+          <div class="param-field-head"><label for="paramSpeed">巡航速度</label><output id="paramSpeedOut">10.6 m/s</output></div>
+          <input type="range" id="paramSpeed" min="5" max="18" step="0.2" value="10.6" aria-label="巡航速度">
+          <div class="param-scale"><span>5</span><span>18 m/s</span></div>
+        </div>
+        <div class="param-field">
+          <div class="param-field-head"><label for="paramAltitude">飞行高度</label><output id="paramAltitudeOut">108 m</output></div>
+          <input type="range" id="paramAltitude" min="50" max="180" step="2" value="108" aria-label="飞行高度">
+          <div class="param-scale"><span>50</span><span>180 m</span></div>
+        </div>
+        <div class="param-field">
+          <div class="param-field-head"><label for="paramGimbal">云台俯仰</label><output id="paramGimbalOut">-32°</output></div>
+          <input type="range" id="paramGimbal" min="-90" max="0" step="1" value="-32" aria-label="云台俯仰">
+          <div class="param-scale"><span>-90° 垂直向下</span><span>0° 水平</span></div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">巡检策略 <span>全局参数</span></div>
+        <div class="param-field">
+          <div class="param-field-head"><label for="paramReturnBattery">返航电量阈值</label><output id="paramReturnBatteryOut">22%</output></div>
+          <input type="range" id="paramReturnBattery" min="15" max="40" step="1" value="22" aria-label="返航电量阈值">
+          <div class="param-scale"><span>15%</span><span>40%</span></div>
+        </div>
+        <div class="param-field">
+          <div class="param-field-head"><label for="paramDetectRadius">AI 识别半径</label><output id="paramDetectRadiusOut">420 m</output></div>
+          <input type="range" id="paramDetectRadius" min="150" max="800" step="10" value="420" aria-label="AI 识别半径">
+          <div class="param-scale"><span>150 m</span><span>800 m</span></div>
+        </div>
+        <div class="param-field">
+          <div class="param-field-head"><label for="paramSimSpeed">演示倍速</label><output id="paramSimSpeedOut">150×</output></div>
+          <input type="range" id="paramSimSpeed" min="30" max="300" step="10" value="150" aria-label="演示倍速">
+          <div class="param-scale"><span>30×</span><span>300×</span></div>
+        </div>
+      </div>
+
+      <div class="param-actions">
+        <button class="ghost-btn" id="paramReset" type="button">恢复默认参数</button>
+      </div>
+      <p class="param-note">调高演示倍速可更快看到无人机触发新事件；调大 AI 识别半径会让事件更早触发。刷新页面或点“换一批”会重新随机生成问题。</p>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="infoDrawer" aria-hidden="true" aria-label="数据说明">
+    <div class="drawer-head">
+      <div>
+        <div class="eyebrow">DATA &amp; DISCLOSURE</div>
+        <h2>数据说明</h2>
+      </div>
+      <button class="icon-btn" id="btnCloseDrawer" type="button" aria-label="关闭数据说明">×</button>
+    </div>
+    <div class="drawer-body">
+      <h3>真实数据</h3>
+      <ul>
+        <li><strong>地图：</strong>Esri World Imagery 真实卫星影像，叠加 Esri 边界与地名注记。</li>
+        <li><strong>河道：</strong>OpenStreetMap 中武威市境内的石羊河、黄羊河、古浪河、西营河、杂木河、金塔河、红水河等河道中心线；少数 OSM 未映射河段以直线连接，航线仅作演示。</li>
+        <li><strong>行政区划：</strong>DataV.GeoAtlas 武威市（620600）及凉州区、民勤县、古浪县、天祝县边界。</li>
+        <li><strong>天气：</strong>Open-Meteo 实时天气接口，用于展示温度、风速与适航参考。</li>
+      </ul>
+      <h3>仿真数据</h3>
+      <p>无人机型号、位置、高度、速度、电量、信号、巡检里程、AI 识别事件、置信度与问题照片均为浏览器内仿真，用于演示“自动航线—实时遥测—AI 识别—事件定位—照片查看—巡检简报”的完整交互闭环，不代表任何真实飞行或真实事件。</p>
+      <h3>自动巡检能力</h3>
+      <p>系统沿河道中心线自动采样航点，按设定速度执行去程/返程循环巡检；每次加载会随机生成 5-7 条初始问题和 4-6 条动态问题（每条执行河段至少有 1 条初始问题，至少 2 条待核实）。当无人机接近动态问题点时，自动生成事件、短暂悬停识别并推送至事件列表；点击“换一批”可重新随机生成。真实场景需由机载视觉模型产生并经过人工复核。</p>
+      <h3>巡检指挥</h3>
+      <p>地图上方指挥条常驻三组控制：“开启自动巡检 / 暂停巡检”为同一个切换按钮（运行中显示“暂停巡检”，暂停或急停后显示“开启自动巡检”）；“全部返航”让所有无人机沿航线返回起点；红色“急停”立即停止全部演示无人机，清除 AI 识别悬停并原地保持。急停仅作用于本页仿真，不是真实飞控的急停、迫降或返航指令。</p>
+      <h3>问题照片</h3>
+      <p>每个问题附带 2 张占位照片，标签分别为“图片1”“图片2”，可在事件卡“照片”按钮、地图弹窗缩略图或事件详情中打开大图查看，支持上一张/下一张、缩略图切换和键盘左右方向键。占位图为演示素材，不是真实无人机航拍；替换 assets/photos/photo-1.svg、photo-2.svg 即可替换照片。</p>
+      <h3>参数控制</h3>
+      <p>右上角“参数调节”可实时调整当前选中无人机的巡航速度、飞行高度、云台俯仰，以及全局的返航电量阈值、AI 识别半径和演示倍速；仅影响本页仿真，不会下发到真实飞控。</p>
+      <h3>真实无人机接入</h3>
+      <p>本页面不直接控制真实无人机。要接入真实设备，至少需要：飞控/机场 SDK 或 MAVLink 适配层、空域与飞行计划审批、机载/云端图传、RTK 定位、机载或边缘 AI 识别模型、事件复核与派单流程。涉及河道巡检的飞行还需遵守民航、公安及水利管理部门的空域与数据安全要求。</p>
+      <h3 class="warn">重要提示</h3>
+      <p class="note">AI 识别结果仅作为巡检线索，不能替代人工核实和执法依据。医疗、应急救援、司法等高风险场景请使用经过验证的专业系统并配备人工复核。</p>
+      <h3>数据来源与署名</h3>
+      <ul class="source-list" id="sourceList"></ul>
+    </div>
+  </aside>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
