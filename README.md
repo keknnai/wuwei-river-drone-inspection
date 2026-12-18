@@ -34,7 +34,7 @@
 
 ## AI 辅助开发与提示词记录
 
-本项目使用 **DeepSeek（DeepSeek Harness，deepseek-flash 模型）** 辅助完成需求拆解、代码生成、调试、测试与部署；用户负责场景选择、功能优先级、验收反馈和最终确认。关键需求与反馈的原始提示词见：
+本项目主要使用 **DeepSeek（DeepSeek Harness，deepseek-flash 模型）** 辅助完成需求拆解、代码生成、调试、测试与部署；并使用 **Claude Opus 5.5（Anthropic）** 进行代码审查和方案讨论。用户负责场景选择、功能优先级、验收反馈和最终确认。关键需求与反馈的原始提示词及书面化整理版见：
 
 - [AI_PROMPTS.md](AI_PROMPTS.md)
 
