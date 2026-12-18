@@ -5,9 +5,11 @@
 一个基于**真实卫星地图**和**真实河道中心线**的无人机河道巡检指挥中心演示系统。
 打开后可以看到 5 架无人机沿武威市真实河道自动巡航、实时遥测、AI 事件识别、问题照片查看、参数调节、地图定位和巡检简报导出。每次打开或点“换一批”都会随机生成一批不同的问题。
 
-> **公网地址（可直接发给别人）：** https://zrati328.hostthis.dev/
+> **GitHub 仓库：** https://github.com/keknnai/wuwei-river-drone-inspection
 >
-> 该地址由 hostthis.dev 匿名静态托管，不依赖本机开机；当前版本保留 30 天，到期前需要重新部署/续期。
+> **永久公网地址（GitHub Pages）：** https://keknnai.github.io/wuwei-river-drone-inspection/
+>
+> GitHub Pages 已从 `main` 分支自动部署；另有一个 hostthis.dev 临时镜像（约 30 天）：https://zrati328.hostthis.dev/
 >
 > **本机地址：** http://127.0.0.1:4173/
 >
@@ -134,15 +136,25 @@ python -m http.server 4173 --bind 127.0.0.1
 └─ README.md
 ```
 
-## 公网部署
+## 公开部署
 
-当前公网版本托管在 hostthis.dev（匿名静态托管，无账号，30 天保留）：
+当前有两处公网地址：
 
-- 地址：https://zrati328.hostthis.dev/
-- 站点标识：`zrati328`
-- 部署日期：2026-12-18
-- 更新方式（需保留本机 `~/.ssh/id_ed25519` 私钥）：把 `index.html`、`css/`、`js/`、`assets/`、`vendor/` 打成 tar.gz，通过 SSH 管道上传到 `hostthis.dev`；同一个站点 slug 可原地更新并重置 30 天计时。
-- 需要永久地址时，应改用 Cloudflare Pages / Netlify / Vercel / GitHub Pages / 自有服务器，并把静态文件重新部署过去。
+- **GitHub Pages（永久）：** https://keknnai.github.io/wuwei-river-drone-inspection/
+  - 源仓库：https://github.com/keknnai/wuwei-river-drone-inspection
+  - 从 `main` 分支根目录自动构建；修改并 push 后会自动重新部署。
+- **hostthis.dev（临时，约 30 天）：** https://zrati328.hostthis.dev/
+  - 匿名静态托管，不依赖本机开机；到期前需要重新上传。
+
+本地更新代码后，执行：
+
+```bash
+git add -A
+git commit -m "update"
+git push origin main
+```
+
+GitHub Pages 会自动重建。GitHub 仓库可直接用于协作、提 Issue 和继续开发。
 
 ## 真实无人机接入需要做什么
 
